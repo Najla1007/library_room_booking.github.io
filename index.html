@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>UMT Library Room Booking System</title>
+  <!-- SEO & Meta Tags -->
+  <meta name="description" content="Official Library Room Booking System for Universiti Malaysia Terengganu (UMT). Dynamic, easy-to-use room reservations for students and lecturers.">
+  <!-- Stylesheets -->
+  <link rel="stylesheet" href="style.css">
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+
+  <!-- ================= AUTHENTICATION WRAPPER ================= -->
+  <div id="auth-wrapper" class="auth-wrapper">
+    <div class="auth-card">
+      <div class="auth-header-logo">
+        <i class="fa-solid fa-anchor"></i>
+        <h2>UMT Library</h2>
+        <p>Room Booking System</p>
+      </div>
+
+      <!-- Login Form -->
+      <div id="login-form-container">
+        <form id="login-form" class="booking-form">
+          <div class="form-group">
+            <label for="login-matric">Matric ID / Staff ID</label>
+            <input type="text" id="login-matric" class="form-control" placeholder="e.g. s54321, l98765, admin123" required>
+          </div>
+          <div class="form-group">
+            <label for="login-password">Password</label>
+            <input type="password" id="login-password" class="form-control" placeholder="••••••••" required>
+          </div>
+          <button type="submit" class="btn btn-primary" style="margin-top: 10px;">
+            <i class="fa-solid fa-right-to-bracket"></i> Login
+          </button>
+        </form>
+        <p class="auth-toggle-link">Don't have an account? <span id="toggle-to-register">Register here</span></p>
+      </div>
+
+      <!-- Register Form -->
+      <div id="register-form-container" style="display: none;">
+        <form id="register-form" class="booking-form">
+          <div class="form-group">
+            <label for="reg-name">Full Name</label>
+            <input type="text" id="reg-name" class="form-control" placeholder="Muhammad Danish" required>
+          </div>
+          <div class="form-group">
+            <label for="reg-matric">Matric ID / Staff ID</label>
+            <input type="text" id="reg-matric" class="form-control" placeholder="e.g. s54321" required>
+          </div>
+          <div class="form-group">
+            <label for="reg-email">Email Address</label>
+            <input type="email" id="reg-email" class="form-control" placeholder="name@umt.edu.my" required>
+          </div>
+          <div class="form-group">
+            <label for="reg-role">Role</label>
+            <select id="reg-role" class="form-control" required>
+              <option value="student">Student</option>
+              <option value="lecturer">Lecturer</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="reg-password">Password</label>
+            <input type="password" id="reg-password" class="form-control" placeholder="Create password" required>
+          </div>
+          <button type="submit" class="btn btn-accent" style="margin-top: 10px;">
+            <i class="fa-solid fa-user-plus"></i> Register
+          </button>
+        </form>
+        <p class="auth-toggle-link">Already have an account? <span id="toggle-to-login">Login here</span></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MAIN SYSTEM LAYOUT (HIDDEN ON LOGOUT) ================= -->
+  <div id="app-wrapper" class="app-container" style="display: none;">
+    
+    <!-- LEFT SIDEBAR -->
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-logo"><i class="fa-solid fa-anchor"></i></div>
+        <div class="brand-details">
+          <div class="brand-name">UMT Library</div>
+          <div class="brand-subtitle">Room System</div>
+        </div>
+      </div>
+
+      <!-- Navigation Menu -->
+      <ul class="sidebar-menu">
+        <li class="menu-item active" id="nav-dashboard">
+          <a href="#dashboard"><i class="fa-solid fa-gauge"></i> <span>Dashboard</span></a>
+        </li>
+        <li class="menu-item" id="nav-rooms">
+          <a href="#rooms"><i class="fa-solid fa-door-open"></i> <span>Browse Rooms</span></a>
+        </li>
+        <li class="menu-item" id="nav-bookings">
+          <a href="#bookings"><i class="fa-solid fa-history"></i> <span>My Bookings</span></a>
+        </li>
+        
+        <!-- Admin-Only Menu items -->
+        <li class="menu-item admin-only" id="nav-admin-rooms" style="display: none;">
+          <a href="#admin-rooms"><i class="fa-solid fa-tasks"></i> <span>Manage Rooms</span></a>
+        </li>
+        <li class="menu-item admin-only" id="nav-admin-bookings" style="display: none;">
+          <a href="#admin-bookings"><i class="fa-solid fa-calendar-check"></i> <span>Manage Bookings</span></a>
+        </li>
+        <li class="menu-item admin-only" id="nav-admin-reports" style="display: none;">
+          <a href="#admin-reports"><i class="fa-solid fa-chart-bar"></i> <span>Usage Reports</span></a>
+        </li>
+      </ul>
+
+      <!-- Bottom User details -->
+      <div class="sidebar-user">
+        <div class="user-profile">
+          <div class="user-avatar" id="sidebar-avatar">U</div>
+          <div class="user-details">
+            <div class="user-name" id="sidebar-username">User Name</div>
+            <div class="user-role" id="sidebar-role">Student</div>
+          </div>
+        </div>
+        <button id="logout-btn" class="logout-btn">
+          <i class="fa-solid fa-right-from-bracket"></i> <span>Logout</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- RIGHT CONTENT AREA -->
+    <main class="main-wrapper">
+      
+      <!-- Topbar Header -->
+      <header class="topbar">
+        <div class="page-title-display" id="current-page-title">Dashboard</div>
+        <div class="topbar-actions">
+          <button id="theme-toggle-btn" class="theme-toggle-btn" title="Toggle Theme">
+            <i class="fa-solid fa-moon"></i>
+          </button>
+          <div class="notification-badge-container" id="notif-bell-container">
+            <button class="notification-btn">
+              <i class="fa-solid fa-bell"></i>
+            </button>
+            <span class="badge-dot" id="notif-badge-dot" style="display: none;"></span>
+          </div>
+        </div>
+      </header>
+
+      <!-- ================= 1. DASHBOARD VIEW ================= -->
+      <section id="view-dashboard" class="content-view active">
+        <!-- Welcome Banner -->
+        <div class="welcome-banner">
+          <div>
+            <div class="welcome-title" id="dashboard-welcome-title">Selamat Datang, Pelajar!</div>
+            <div class="welcome-subtitle">Search, select, and book rooms inside the UMT ocean library catalog seamlessly.</div>
+          </div>
+          <a href="#rooms" class="btn btn-secondary"><i class="fa-solid fa-calendar-plus"></i> Book Now</a>
+        </div>
+
+        <!-- Dashboard Stats Row -->
+        <div class="stats-grid" id="stats-grid-container">
+          <!-- Populated dynamically via JS based on role -->
+        </div>
+
+        <!-- Dashboard Split grid -->
+        <div class="dashboard-grid">
+          <!-- Left: User Upcoming bookings list -->
+          <div class="section-card">
+            <div class="section-header">
+              <h3 class="section-title"><i class="fa-solid fa-clock"></i> Upcoming Bookings</h3>
+              <a href="#bookings" class="btn btn-outline btn-sm">View History</a>
+            </div>
+            <div id="dashboard-upcoming-bookings" class="booking-list">
+              <!-- Rendered dynamically -->
+            </div>
+          </div>
+
+          <!-- Right: Room Status summary -->
+          <div class="section-card">
+            <div class="section-header">
+              <h3 class="section-title"><i class="fa-solid fa-circle-info"></i> Room Status</h3>
+              <button id="simulate-qr-scanner-btn" class="btn btn-primary btn-sm"><i class="fa-solid fa-qrcode"></i> Scan Room QR</button>
+            </div>
+            <div id="dashboard-room-status-list" class="mini-room-list">
+              <!-- Rendered dynamically -->
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= 2. BROWSE ROOMS VIEW ================= -->
+      <section id="view-rooms" class="content-view">
+        <!-- Filtering Bar -->
+        <div class="filters-bar">
+          <div class="filter-group">
+            <label for="filter-search">Search Room Name</label>
+            <input type="text" id="filter-search" class="filter-input" placeholder="e.g. Discussion Room">
+          </div>
+          <div class="filter-group">
+            <label for="filter-capacity">Min Capacity (Pax)</label>
+            <input type="number" id="filter-capacity" class="filter-input" placeholder="e.g. 5" min="1">
+          </div>
+          <div class="filter-group">
+            <label for="filter-facility">Key Facility</label>
+            <select id="filter-facility" class="filter-input">
+              <option value="">All Facilities</option>
+              <option value="tv">TV</option>
+              <option value="projector">Projector</option>
+              <option value="whiteboard">Whiteboard</option>
+              <option value="air conditioner">Air Conditioner</option>
+              <option value="audio system">Audio System</option>
+              <option value="green screen">Green Screen</option>
+              <option value="desktop pc">Desktop PC</option>
+            </select>
+          </div>
+          <button id="reset-filters-btn" class="btn btn-outline"><i class="fa-solid fa-undo"></i> Reset</button>
+        </div>
+
+        <!-- Rooms Grid -->
+        <div id="rooms-catalog-grid" class="rooms-grid">
+          <!-- Rendered dynamically -->
+        </div>
+      </section>
+
+      <!-- ================= 3. ROOM DETAILS VIEW ================= -->
+      <section id="view-room-details" class="content-view">
+        <button onclick="window.location.hash='#rooms'" class="btn btn-outline btn-sm" style="margin-bottom: 24px;">
+          <i class="fa-solid fa-arrow-left"></i> Back to Catalog
+        </button>
+
+        <div class="room-details-container">
+          <!-- Left: Details and Facilities -->
+          <div>
+            <div id="detail-room-banner" class="room-gallery-card">
+              <i class="fa-solid fa-users"></i>
+            </div>
+            <div class="section-card">
+              <h2 id="detail-room-name" style="margin-bottom: 8px;">Discussion Room B</h2>
+              <p id="detail-room-capacity" class="room-capacity-pax" style="font-size: 16px; margin-bottom: 24px;">
+                <i class="fa-solid fa-users-viewfinder"></i> Capacity: 10 Pax
+              </p>
+              
+              <h3 style="margin-bottom: 16px; font-size: 16px; text-transform: uppercase; letter-spacing: 0.5px;">Available Equipment</h3>
+              <ul id="detail-room-facilities" class="facility-check-list">
+                <!-- Rendered dynamically -->
+              </ul>
+            </div>
+          </div>
+
+          <!-- Right: Interactive Booking Form -->
+          <div class="section-card">
+            <h3 style="margin-bottom: 20px;"><i class="fa-solid fa-calendar-check"></i> Book This Room</h3>
+            
+            <!-- AI Recommendation Alert Panel -->
+            <div id="ai-rec-banner" class="ai-recommendation-panel">
+              <div class="ai-rec-header">
+                <i class="fa-solid fa-robot"></i> AI Room Recommendation
+              </div>
+              <div id="ai-rec-text" class="ai-rec-text">
+                Checking metrics for your requirements...
+              </div>
+            </div>
+
+            <form id="booking-form" class="booking-form">
+              <input type="hidden" id="book-room-id">
+              <div class="form-group">
+                <label>Booker Name</label>
+                <input type="text" id="book-user-name" class="form-control" readonly>
+              </div>
+              <div class="form-group">
+                <label>Matric / Staff ID</label>
+                <input type="text" id="book-user-matric" class="form-control" readonly>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="book-pax">Group Size (pax)</label>
+                  <input type="number" id="book-pax" class="form-control" min="1" placeholder="e.g. 5" required>
+                </div>
+                <div class="form-group">
+                  <label for="book-date">Choose Date</label>
+                  <input type="date" id="book-date" class="form-control" required>
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="book-start">Start Time</label>
+                  <input type="time" id="book-start" class="form-control" min="08:00" max="22:00" required>
+                </div>
+                <div class="form-group">
+                  <label for="book-end">End Time</label>
+                  <input type="time" id="book-end" class="form-control" min="08:00" max="22:00" required>
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="book-purpose">Booking Purpose (Trigger AI Suggestion)</label>
+                <textarea id="book-purpose" class="form-control" rows="3" placeholder="e.g. Prepare for Presentation/Group Assignment" required></textarea>
+              </div>
+              
+              <button type="submit" class="btn btn-primary" style="margin-top: 10px;">
+                <i class="fa-solid fa-check"></i> Submit Booking Request
+              </button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= 4. STUDENT BOOKINGS VIEW ================= -->
+      <section id="view-bookings" class="content-view">
+        <div class="section-card">
+          <div class="section-header">
+            <h3 class="section-title"><i class="fa-solid fa-clock-rotate-left"></i> My Room Reservations</h3>
+          </div>
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Booking ID</th>
+                  <th>Room Name</th>
+                  <th>Date</th>
+                  <th>Time Slot</th>
+                  <th>Purpose</th>
+                  <th>Status</th>
+                  <th style="text-align: right;">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="student-bookings-table-body">
+                <!-- Rendered dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= 5. ADMIN MANAGE ROOMS VIEW ================= -->
+      <section id="view-admin-rooms" class="content-view">
+        <div class="section-card">
+          <div class="section-header">
+            <h3 class="section-title"><i class="fa-solid fa-sliders"></i> System Room Management</h3>
+            <button id="add-room-btn" class="btn btn-accent btn-sm"><i class="fa-solid fa-plus"></i> Add New Room</button>
+          </div>
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Room Name</th>
+                  <th>Capacity</th>
+                  <th>Facilities</th>
+                  <th>Status</th>
+                  <th style="text-align: right;">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="admin-rooms-table-body">
+                <!-- Rendered dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= 6. ADMIN MANAGE BOOKINGS VIEW ================= -->
+      <section id="view-admin-bookings" class="content-view">
+        <div class="section-card">
+          <div class="section-header">
+            <h3 class="section-title"><i class="fa-solid fa-inbox"></i> Student Booking Approvals</h3>
+          </div>
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Booking ID</th>
+                  <th>User Details</th>
+                  <th>Room Name</th>
+                  <th>Date & Time</th>
+                  <th>Purpose</th>
+                  <th>Status</th>
+                  <th style="text-align: right;">Approvals</th>
+                </tr>
+              </thead>
+              <tbody id="admin-bookings-table-body">
+                <!-- Rendered dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= 7. ADMIN REPORTS & CHARTS VIEW ================= -->
+      <section id="view-admin-reports" class="content-view">
+        
+        <!-- Upper Cards Row -->
+        <div class="stats-grid">
+          <div class="stat-card primary">
+            <div class="stat-info">
+              <span class="stat-label">Most Booked Room</span>
+              <span class="stat-val" id="report-most-booked-room" style="font-size: 20px; margin-top: 4px;">Discussion Room A</span>
+            </div>
+            <div class="stat-icon-wrapper"><i class="fa-solid fa-crown"></i></div>
+          </div>
+          <div class="stat-card accent">
+            <div class="stat-info">
+              <span class="stat-label">Total Student Bookings</span>
+              <span class="stat-val" id="report-total-bookings-count">0</span>
+            </div>
+            <div class="stat-icon-wrapper"><i class="fa-solid fa-chart-line"></i></div>
+          </div>
+          <div class="stat-card warning">
+            <div class="stat-info">
+              <span class="stat-label">QR Check-in Rate</span>
+              <span class="stat-val" id="report-qr-checkin-rate">0%</span>
+            </div>
+            <div class="stat-icon-wrapper"><i class="fa-solid fa-mobile-screen"></i></div>
+          </div>
+        </div>
+
+        <div class="dashboard-grid">
+          <!-- Left: Graphical Bar Chart -->
+          <div class="section-card">
+            <div class="section-header">
+              <h3 class="section-title"><i class="fa-solid fa-chart-simple"></i> Monthly Booking Statistics</h3>
+            </div>
+            <!-- Dynamic CSS Bar Chart -->
+            <div class="chart-container" id="reports-bar-chart">
+              <!-- Bars generated via JS -->
+            </div>
+            <div class="chart-legend-row">
+              <div class="legend-item">
+                <span class="legend-color" style="background-color: var(--primary-color);"></span>
+                <span>Active Bookings</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Room Popularity Breakdown -->
+          <div class="section-card">
+            <div class="section-header">
+              <h3 class="section-title"><i class="fa-solid fa-fire"></i> Popularity (Bookings count)</h3>
+            </div>
+            <div id="reports-room-popularity-list" class="mini-room-list">
+              <!-- Dynamic Rows -->
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ================================================================ -->
+  <!-- =========================== MODALS ============================ -->
+  <!-- ================================================================ -->
+
+  <!-- 1. ADD / EDIT ROOM MODAL -->
+  <div id="room-modal" class="modal-overlay">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 class="modal-title" id="room-modal-title">Add New Library Room</h3>
+        <button class="modal-close-btn" id="close-room-modal-btn">&times;</button>
+      </div>
+      <form id="room-form" class="booking-form">
+        <input type="hidden" id="room-form-id">
+        
+        <div class="form-group">
+          <label for="room-form-name">Room Name</label>
+          <input type="text" id="room-form-name" class="form-control" placeholder="e.g. Discussion Room C" required>
+        </div>
+        
+        <div class="form-row">
+          <div class="form-group">
+            <label for="room-form-capacity">Capacity (Pax)</label>
+            <input type="number" id="room-form-capacity" class="form-control" min="1" placeholder="e.g. 8" required>
+          </div>
+          <div class="form-group">
+            <label for="room-form-icon">Theme Icon</label>
+            <select id="room-form-icon" class="form-control">
+              <option value="fa-comments">Discussion (Bubble Icon)</option>
+              <option value="fa-users">Team Group (Users Icon)</option>
+              <option value="fa-chalkboard-teacher">Seminar (Teacher Icon)</option>
+              <option value="fa-book-reader">Cabin/Study (Book Icon)</option>
+              <option value="fa-video">Creative/Media (Video Icon)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Facilities (Select all that apply)</label>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px;">
+            <label style="font-weight: 500; font-size: 13px;"><input type="checkbox" name="room-facilities" value="TV"> TV Display</label>
+            <label style="font-weight: 500; font-size: 13px;"><input type="checkbox" name="room-facilities" value="Projector"> HD Projector</label>
+            <label style="font-weight: 500; font-size: 13px;"><input type="checkbox" name="room-facilities" value="Whiteboard"> Whiteboard</label>
+            <label style="font-weight: 500; font-size: 13px;"><input type="checkbox" name="room-facilities" value="Air Conditioner"> Air Conditioner</label>
+            <label style="font-weight: 500; font-size: 13px;"><input type="checkbox" name="room-facilities" value="Audio System"> Audio Speakers</label>
+            <label style="font-weight: 500; font-size: 13px;"><input type="checkbox" name="room-facilities" value="Green Screen"> Green Screen</label>
+            <label style="font-weight: 500; font-size: 13px;"><input type="checkbox" name="room-facilities" value="Desktop PC"> Desktop PC</label>
+            <label style="font-weight: 500; font-size: 13px;"><input type="checkbox" name="room-facilities" value="High-speed Wi-Fi"> High-speed Wi-Fi</label>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="margin-top: 15px; width: 100%;">
+          <i class="fa-solid fa-save"></i> Save Room
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 2. QR VIEW MODAL -->
+  <div id="qr-modal" class="modal-overlay">
+    <div class="modal-content" style="max-width: 380px; text-align: center;">
+      <div class="modal-header">
+        <h3 class="modal-title">Your Booking QR Code</h3>
+        <button class="modal-close-btn" id="close-qr-modal-btn">&times;</button>
+      </div>
+      <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 20px;">
+        Scan this QR code at the discussion room entry panel to record check-in.
+      </p>
+      
+      <div class="qr-container">
+        <canvas id="qr-canvas" class="qr-canvas-element" width="180" height="180"></canvas>
+        <div class="qr-booking-id" id="qr-booking-id-text">BK1024</div>
+      </div>
+
+      <div style="margin-top: 24px; display: flex; flex-direction: column; gap: 10px;">
+        <button id="simulate-scan-checkin-btn" class="btn btn-accent">
+          <i class="fa-solid fa-mobile-screen-button"></i> Simulate Scanning QR
+        </button>
+        <button class="btn btn-outline" id="close-qr-secondary-btn">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. QR SCANNER SIMULATOR MODAL -->
+  <div id="scanner-modal" class="modal-overlay">
+    <div class="modal-content" style="max-width: 440px;">
+      <div class="modal-header">
+        <h3 class="modal-title"><i class="fa-solid fa-qrcode"></i> QR Room Scanner Panel</h3>
+        <button class="modal-close-btn" id="close-scanner-modal-btn">&times;</button>
+      </div>
+      
+      <div class="scanner-viewport">
+        <div class="scanner-laser"></div>
+        <div class="scanner-reticle"></div>
+        <div class="scanner-camera-simulation">
+          <i class="fa-solid fa-camera" style="font-size: 40px; margin-bottom: 12px; opacity: 0.3;"></i>
+          <span style="font-size: 13px; font-weight: 500; color: rgba(255,255,255,0.6);">Scanning active...</span>
+        </div>
+      </div>
+
+      <p style="font-size: 12px; color: var(--text-muted); text-align: center; margin: 16px 0;">
+        This panel represents the hardware device installed outside the discussion room.
+      </p>
+
+      <form id="scanner-sim-form" class="booking-form" style="border-top: 1px solid var(--border-color); padding-top: 16px;">
+        <div class="form-group">
+          <label for="scanner-select-booking">Select Booking QR to Scan</label>
+          <select id="scanner-select-booking" class="form-control" required>
+            <!-- Render options dynamically -->
+          </select>
+        </div>
+        <button type="submit" class="btn btn-accent" style="width: 100%;">
+          <i class="fa-solid fa-qrcode"></i> Emulate Scan
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 4. RECEIPT DOWNLOAD / VIEW MODAL -->
+  <div id="receipt-modal" class="modal-overlay">
+    <div class="modal-content" style="max-width: 440px;">
+      <div class="modal-header">
+        <h3 class="modal-title"><i class="fa-solid fa-receipt"></i> Booking Receipt</h3>
+        <button class="modal-close-btn" id="close-receipt-modal-btn">&times;</button>
+      </div>
+      
+      <!-- Receipt Layout -->
+      <div id="receipt-print-area" style="padding: 24px; border: 2px dashed var(--primary-color); border-radius: var(--radius-md); background-color: #fafbfc; position: relative;">
+        <!-- Watermark/Anchor -->
+        <i class="fa-solid fa-anchor" style="position: absolute; right: 20px; bottom: 20px; font-size: 80px; opacity: 0.03; color: var(--primary-color);"></i>
+        
+        <div style="text-align: center; margin-bottom: 20px; border-bottom: 1px solid var(--border-color); padding-bottom: 16px;">
+          <h4 style="color: var(--primary-color); font-size: 18px; margin-bottom: 4px;">UMT Library Room Booking</h4>
+          <span style="font-size: 11px; text-transform: uppercase; color: var(--text-muted); font-weight: 700; letter-spacing: 1px;">Universiti Malaysia Terengganu</span>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 12px; font-size: 13px;">
+          <div style="display: flex; justify-content: space-between;">
+            <span style="color: var(--text-muted);">Booking Status:</span>
+            <span id="receipt-status" style="font-weight: 700; color: var(--success);">APPROVED</span>
+          </div>
+          <div style="display: flex; justify-content: space-between;">
+            <span style="color: var(--text-muted);">Receipt ID:</span>
+            <span id="receipt-id" style="font-weight: 700;">BK1024</span>
+          </div>
+          <hr style="border: none; border-top: 1px solid var(--border-color);">
+          <div style="display: flex; justify-content: space-between;">
+            <span style="color: var(--text-muted);">Room:</span>
+            <span id="receipt-room" style="font-weight: 600;">Discussion Room A</span>
+          </div>
+          <div style="display: flex; justify-content: space-between;">
+            <span style="color: var(--text-muted);">Date:</span>
+            <span id="receipt-date">20 June 2026</span>
+          </div>
+          <div style="display: flex; justify-content: space-between;">
+            <span style="color: var(--text-muted);">Time Slot:</span>
+            <span id="receipt-time">2:00 PM - 4:00 PM</span>
+          </div>
+          <hr style="border: none; border-top: 1px solid var(--border-color);">
+          <div style="display: flex; justify-content: space-between;">
+            <span style="color: var(--text-muted);">Name:</span>
+            <span id="receipt-user-name">Muhammad Danish</span>
+          </div>
+          <div style="display: flex; justify-content: space-between;">
+            <span style="color: var(--text-muted);">Matric / Staff ID:</span>
+            <span id="receipt-user-matric">s54321</span>
+          </div>
+          <div style="display: flex; justify-content: space-between;">
+            <span style="color: var(--text-muted);">Purpose:</span>
+            <span id="receipt-purpose" style="text-align: right; max-width: 200px;">Assignment discussion</span>
+          </div>
+        </div>
+
+        <div style="margin-top: 24px; text-align: center; border-top: 1px dashed var(--border-color); padding-top: 16px;">
+          <div style="display: inline-block; border: 2px solid var(--secondary-color); color: var(--secondary-color); font-weight: 800; font-size: 11px; padding: 4px 8px; border-radius: 4px; transform: rotate(-5deg); text-transform: uppercase;">
+            UMT Library Approved
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top: 20px; display: flex; gap: 12px;">
+        <button id="print-receipt-btn" class="btn btn-primary" style="flex: 1;">
+          <i class="fa-solid fa-print"></i> Print Receipt
+        </button>
+        <button class="btn btn-outline" id="close-receipt-modal-btn2">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= SCRIPTS ================= -->
+  <!-- Database Relational Simulation -->
+  <script src="db.js"></script>
+  <!-- AI recommendation module -->
+  <script src="ai.js"></script>
+  <!-- QR graphics code logic -->
+  <script src="qr.js"></script>
+  <!-- Core UI Controller and Router -->
+  <script src="app.js"></script>
+</body>
+</html>

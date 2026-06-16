@@ -1,0 +1,13 @@
+{
+  "name": "umt-library-booking",
+  "version": "1.0.0",
+  "description": "Library Room Booking System UMT",
+  "main": "index.html",
+  "scripts": {
+    "dev": "npx http-server -p 3000"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "http-server": "^14.1.1"
+  }
+}
